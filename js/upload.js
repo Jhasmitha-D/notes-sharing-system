@@ -22,17 +22,22 @@ modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
 function openModal() {
   modal.classList.add('open');
   form.reset();
-  fileLabel.textContent = 'Drop PDF here or click to browse';
+  if (fileLabel) fileLabel.textContent = 'Drop PDF here or click to browse';
   errEl.textContent = '';
 }
 function closeModal() {
   modal.classList.remove('open');
 }
 
+function setBtn(text, spin) {
+  if (btnText) btnText.textContent = text; else submitBtn.textContent = text;
+  if (spinner) spinner.style.display = spin;
+}
+
 // File label update
 fileInput.addEventListener('change', () => {
   const f = fileInput.files[0];
-  fileLabel.textContent = f ? `${f.name} (${(f.size / 1024 / 1024).toFixed(1)} MB)` : 'Drop PDF here or click to browse';
+  if (fileLabel) fileLabel.textContent = f ? `${f.name} (${(f.size / 1024 / 1024).toFixed(1)} MB)` : 'Drop PDF here or click to browse';
 });
 
 // Submit
@@ -49,17 +54,17 @@ form.addEventListener('submit', async (e) => {
   const tags    = rawTags.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
 
   if (!file) { errEl.textContent = 'Please select a PDF file.'; return; }
-  if (file.type !== 'application/pdf') { errEl.textContent = 'Only PDF files are allowed.'; return; }
+  if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) { errEl.textContent = 'Only PDF files are allowed.'; return; }
   if (file.size > 20 * 1024 * 1024) { errEl.textContent = 'File must be under 20 MB.'; return; }
 
   // UI loading state
-  btnText.textContent = 'Uploading…';
-  spinner.style.display = 'inline-block';
+  setBtn('Uploading…', 'inline-block');
   submitBtn.disabled = true;
 
   try {
     // 1. Upload PDF to storage
     const ext = 'pdf';
+    if (!currentUser) throw new Error('Please sign in again.');
     const filePath = `${currentUser.id}/${Date.now()}.${ext}`;
     const { error: storageError } = await supabase.storage
       .from(BUCKET)
@@ -91,8 +96,7 @@ form.addEventListener('submit', async (e) => {
   } catch (err) {
     errEl.textContent = err.message || 'Upload failed. Please try again.';
   } finally {
-    btnText.textContent = 'Upload notes';
-    spinner.style.display = 'none';
+    setBtn('Upload Notes', 'none');
     submitBtn.disabled = false;
   }
 });
