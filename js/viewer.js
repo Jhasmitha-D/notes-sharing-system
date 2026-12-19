@@ -84,7 +84,7 @@ function renderComments(comments) {
 }
 
 function buildCommentEl(comment) {
-  const name = comment.profiles?.full_name || 'User';
+  const name = comment.profiles?.full_name || comment.profiles?.email?.split('@')[0] || 'User';
   const initials = name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
   const time = new Date(comment.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
